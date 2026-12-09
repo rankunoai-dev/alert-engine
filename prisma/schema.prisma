@@ -29,6 +29,9 @@ model Monitor {
   /// JSON array of email addresses.
   recipientEmails String
   isEnabled       Boolean   @default(true)
+  /// Set when an admin approves the monitor (ADMIN_PASSWORD). Until then it is
+  /// never scheduled and cannot be run.
+  approvedAt      DateTime?
   /// scrypt hash of the monitor's edit/delete password. Null only for monitors
   /// created before passwords existed; the first edit must set one.
   passwordHash    String?

@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { verifyAdminPassword } from "@/core/admin";
 import { db } from "@/core/db";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/core/errors";
 import { refreshMonitorSchedule, unscheduleMonitor } from "@/core/scheduler";
@@ -145,4 +146,13 @@ export async function deleteMonitor(id: string, password: unknown): Promise<void
   await assertPassword(await getRow(id), password, "password");
   unscheduleMonitor(id);
   await db.monitor.delete({ where: { id } });
+}
+
+/** Admin approval: the monitor starts running on its schedule and can be run manually. */
+export async function approveMonitor(id: string, adminPassword: unknown): Promise<MonitorDTO> {
+  await getRow(id);
+  verifyAdminPassword(adminPassword);
+  const row = await db.monitor.update({ where: { id }, data: { approvedAt: new Date() } });
+  await refreshMonitorSchedule(id);
+  return toMonitorDTO(row);
 }

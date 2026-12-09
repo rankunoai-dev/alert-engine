@@ -10,6 +10,7 @@ const STYLES: Record<string, string> = {
   new: "bg-red-600 text-white",
   recurring: "bg-gray-200 text-gray-700",
   enabled: "bg-green-100 text-green-800",
+  pending: "bg-amber-100 text-amber-900",
   disabled: "bg-gray-200 text-gray-600",
 };
 

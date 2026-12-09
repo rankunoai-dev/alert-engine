@@ -21,6 +21,16 @@ Check configuration at `GET /api/health`. It tests the database and the SMTP log
 
 Requires Node.js ≥ 20.17. Node 20 is end-of-life, so Node 22 LTS is recommended. Tailwind is pinned to 4.3.3 and vitest to 3.2.7 because later versions need Node ≥ 22.12. Unpin them after upgrading Node.
 
+## Admin approval
+
+`ADMIN_PASSWORD` (environment variable, 8+ characters) guards everything that spends search credits or emails clients:
+
+- **New monitors start as "awaiting approval".** They are never scheduled and cannot be run until an admin clicks **Approve** (dashboard or monitor page) and enters the admin password.
+- **Run now** always asks for the admin password.
+- If `ADMIN_PASSWORD` is not set, nothing can be approved or run by hand, and the dashboard and `/api/health` say so. Five wrong admin passwords in 15 minutes lock admin actions for the rest of the window.
+
+The admin password is separate from each monitor's own password, which protects editing, pausing, deleting and triage of that monitor. Monitors that existed before approval was introduced were approved automatically by the migration.
+
 ## How a run works
 
 1. The **scheduler** (node-cron, started from `src/instrumentation.ts`) fires each enabled monitor on its own cron expression in its own timezone. "Run now" in the UI starts a manual run.
@@ -120,7 +130,8 @@ src/
 | GET | `/api/engines` | Registered engines, their form fields and readiness |
 | GET / POST | `/api/monitors` | List / create monitors |
 | GET / PATCH / DELETE | `/api/monitors/:id` | Read / update / delete a monitor. PATCH needs `currentPassword` (optional `newPassword`); DELETE needs body `{ "password": "…" }` |
-| POST | `/api/monitors/:id/run` | Start a manual run → `202 { runId }`. Body: `{ "sendEmail": false }` for a test run |
+| POST | `/api/monitors/:id/approve` | Approve a new monitor. Body: `{ "adminPassword": "…" }` |
+| POST | `/api/monitors/:id/run` | Start a manual run → `202 { runId }`. Body: `{ "adminPassword": "…", "sendEmail": false }` (`sendEmail: false` for a test run) |
 | GET / POST | `/api/monitors/:id/decisions` | List / set a triage decision. POST body: `{ scope: "group"\|"finding", key, label?, decision: "approved"\|"ignored"\|"threat", password }` |
 | DELETE | `/api/monitors/:id/decisions/:decisionId` | Undo a decision. Body: `{ "password": "…" }` |
 | GET | `/api/runs/:id` | Run status, stats and findings (poll after a manual run) |

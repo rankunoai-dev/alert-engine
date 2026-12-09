@@ -12,6 +12,9 @@ export interface MonitorDTO {
   isEnabled: boolean;
   /** False only for monitors created before passwords existed. The hash itself never leaves the server. */
   hasPassword: boolean;
+  /** Approved by an admin. Unapproved monitors are never scheduled and cannot be run. */
+  isApproved: boolean;
+  approvedAt: string | null;
   config: Record<string, unknown>;
   lastRunAt: string | null;
   createdAt: string;
@@ -38,6 +41,8 @@ export function toMonitorDTO(row: Monitor): MonitorDTO {
     recipientEmails: parseJson<string[]>(row.recipientEmails, []),
     isEnabled: row.isEnabled,
     hasPassword: Boolean(row.passwordHash),
+    isApproved: Boolean(row.approvedAt),
+    approvedAt: row.approvedAt?.toISOString() ?? null,
     config: parseJson<Record<string, unknown>>(row.configJson, {}),
     lastRunAt: row.lastRunAt?.toISOString() ?? null,
     createdAt: row.createdAt.toISOString(),

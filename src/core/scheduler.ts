@@ -36,7 +36,7 @@ export async function startScheduler(): Promise<void> {
   });
   if (stale.count) logger.warn("marked interrupted runs as failed", { count: stale.count });
 
-  const monitors = await db.monitor.findMany({ where: { isEnabled: true }, select: { id: true } });
+  const monitors = await db.monitor.findMany({ where: { isEnabled: true, approvedAt: { not: null } }, select: { id: true } });
   for (const m of monitors) await refreshMonitorSchedule(m.id);
   logger.info("scheduler started", { scheduled: state.tasks.size });
 }
@@ -47,7 +47,7 @@ export async function refreshMonitorSchedule(monitorId: string): Promise<void> {
   unscheduleMonitor(monitorId);
 
   const m = await db.monitor.findUnique({ where: { id: monitorId } });
-  if (!m || !m.isEnabled) return;
+  if (!m || !m.isEnabled || !m.approvedAt) return;
   if (!cron.validate(m.cronExpr)) {
     logger.error("invalid cron expression; monitor not scheduled", { monitorId, cronExpr: m.cronExpr });
     return;

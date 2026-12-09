@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Card } from "@/components/Card";
+import { ApproveMonitorButton } from "@/components/ApproveMonitorButton";
 import { MonitorActions } from "@/components/MonitorActions";
+import { adminPasswordStatus } from "@/core/admin";
 import { RunsTable } from "@/components/RunsTable";
 import { StatusBadge } from "@/components/StatusBadge";
 import { describeCron, formatDateTime } from "@/components/format";
@@ -14,6 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function Dashboard() {
   const engines = listEngines().map(describeEngine);
   const [monitors, runs] = await Promise.all([listMonitors(), listRuns({ take: 20 })]);
+  const admin = adminPasswordStatus();
   const lastRunByMonitor = new Map<string, (typeof runs)[number]>();
   for (const r of runs) if (!lastRunByMonitor.has(r.monitorId)) lastRunByMonitor.set(r.monitorId, r);
   const names = Object.fromEntries(monitors.map((m) => [m.id, m.label ? `${m.clientName} · ${m.label}` : m.clientName]));
@@ -30,6 +33,12 @@ export default async function Dashboard() {
           </p>
         </div>
       </div>
+
+      {!admin.ok && (
+        <p className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <b>Admin password not set up.</b> {admin.message}. Add it to the server&apos;s environment variables and restart.
+        </p>
+      )}
 
       <section>
         <h2 className="mb-3 font-semibold">Alert engines</h2>
@@ -96,7 +105,7 @@ export default async function Dashboard() {
                       <td className="py-2 pr-3 text-gray-600">
                         {describeCron(m.cronExpr)} <span className="text-xs">({m.timezone})</span>
                       </td>
-                      <td className="py-2 pr-3 text-gray-600">{m.isEnabled ? formatDateTime(getNextRun(m.id), m.timezone) : "—"}</td>
+                      <td className="py-2 pr-3 text-gray-600">{m.isEnabled && m.isApproved ? formatDateTime(getNextRun(m.id), m.timezone) : "—"}</td>
                       <td className="py-2 pr-3">
                         {last ? (
                           <span className="flex items-center gap-2">
@@ -111,7 +120,14 @@ export default async function Dashboard() {
                         )}
                       </td>
                       <td className="py-2 pr-3">
-                        <StatusBadge status={m.isEnabled ? "enabled" : "disabled"} label={m.isEnabled ? "enabled" : "paused"} />
+                        {m.isApproved ? (
+                          <StatusBadge status={m.isEnabled ? "enabled" : "disabled"} label={m.isEnabled ? "enabled" : "paused"} />
+                        ) : (
+                          <span className="flex items-center gap-2">
+                            <StatusBadge status="pending" label="awaiting approval" />
+                            <ApproveMonitorButton monitorId={m.id} monitorName={names[m.id]} compact />
+                          </span>
+                        )}
                       </td>
                       <td className="py-2 pr-3">
                         <MonitorActions monitorId={m.id} monitorName={names[m.id]} isEnabled={m.isEnabled} hasPassword={m.hasPassword} compact />

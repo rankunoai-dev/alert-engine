@@ -12,6 +12,10 @@ export function PasswordDialog(props: {
   message: string;
   confirmLabel: string;
   danger?: boolean;
+  /** Defaults to "Monitor password". */
+  fieldLabel?: string;
+  /** Optional content under the password field (e.g. a "Send email" option). */
+  extra?: React.ReactNode;
   onConfirm: (password: string) => Promise<string | null>;
   onClose: () => void;
 }) {
@@ -57,7 +61,7 @@ export function PasswordDialog(props: {
         <p className="text-sm text-gray-600">{props.message}</p>
         <div className="space-y-1">
           <label htmlFor="monitor-password" className="block text-sm font-medium">
-            Monitor password
+            {props.fieldLabel ?? "Monitor password"}
           </label>
           <input
             ref={inputRef}
@@ -70,6 +74,7 @@ export function PasswordDialog(props: {
           />
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>
+        {props.extra}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={props.onClose} className="rounded-md border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50">
             Cancel

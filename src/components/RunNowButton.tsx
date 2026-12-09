@@ -2,33 +2,45 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { PasswordDialog } from "./PasswordDialog";
 
 /**
- * Starts a manual run, then polls the run until it finishes and opens it.
- * "Send email" can be unticked for a test run that should not email the client.
+ * Starts a manual run (admin password required), then polls the run until it
+ * finishes and opens it. "Send email" can be unticked for a test run that
+ * should not email the client. Unapproved monitors cannot be run.
  */
-export function RunNowButton({ monitorId, estimatedCalls }: { monitorId: string; estimatedCalls: number }) {
+export function RunNowButton({ monitorId, estimatedCalls, isApproved }: { monitorId: string; estimatedCalls: number; isApproved: boolean }) {
   const router = useRouter();
   const [sendEmail, setSendEmail] = useState(true);
+  const [asking, setAsking] = useState(false);
   const [state, setState] = useState<"idle" | "running" | "error">("idle");
   const [message, setMessage] = useState<string | null>(null);
 
-  async function run() {
-    setState("running");
-    setMessage("Starting…");
+  /** Starts the run; returns an error for the dialog, or null once it has started. */
+  async function start(adminPassword: string): Promise<string | null> {
+    let res: Response;
     try {
-      const res = await fetch(`/api/monitors/${monitorId}/run`, {
+      res = await fetch(`/api/monitors/${monitorId}/run`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sendEmail }),
+        body: JSON.stringify({ sendEmail, adminPassword }),
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error?.message ?? `HTTP ${res.status}`);
+    } catch {
+      return "Network error: could not reach the server.";
+    }
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) return json?.error?.message ?? `HTTP ${res.status}`;
+    setAsking(false);
+    void follow(json.runId as string);
+    return null;
+  }
 
-      const runId: string = json.runId;
-      router.push(`/monitors/${monitorId}?run=${runId}`);
+  async function follow(runId: string) {
+    setState("running");
+    setMessage("Running… this can take a minute.");
+    router.push(`/monitors/${monitorId}?run=${runId}`);
+    try {
       for (let i = 0; i < 600; i++) {
-        setMessage("Running… this can take a minute.");
         await new Promise((r) => setTimeout(r, 2000));
         const poll = await fetch(`/api/runs/${runId}`).then((r) => r.json());
         const run = poll?.run;
@@ -46,22 +58,32 @@ export function RunNowButton({ monitorId, estimatedCalls }: { monitorId: string;
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-3">
-        <label className="flex items-center gap-1.5 text-sm text-gray-600">
-          <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} disabled={state === "running"} />
-          Send email
-        </label>
-        <button
-          onClick={run}
-          disabled={state === "running"}
-          className="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
-          title={`Uses up to ${estimatedCalls} API calls`}
-        >
-          {state === "running" ? "Running…" : "Run now"}
-        </button>
-      </div>
-      <p className="text-xs text-gray-500">Up to {estimatedCalls} API calls per run</p>
+      <button
+        onClick={() => setAsking(true)}
+        disabled={state === "running" || !isApproved}
+        className="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white hover:bg-gray-700 disabled:opacity-50"
+        title={isApproved ? `Uses up to ${estimatedCalls} API calls` : "An admin must approve this monitor first"}
+      >
+        {state === "running" ? "Running…" : "Run now"}
+      </button>
+      <p className="text-xs text-gray-500">{isApproved ? `Admin password needed · up to ${estimatedCalls} API calls` : "Waiting for admin approval"}</p>
       {message && <p className={`text-xs ${state === "error" ? "text-red-600" : "text-gray-600"}`}>{message}</p>}
+      {asking && (
+        <PasswordDialog
+          title="Run this monitor now?"
+          message={`A manual run uses up to ${estimatedCalls} search credits.`}
+          confirmLabel="Run now"
+          fieldLabel="Admin password"
+          onClose={() => setAsking(false)}
+          onConfirm={start}
+          extra={
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
+              Send the email to recipients (untick for a test run)
+            </label>
+          }
+        />
+      )}
     </div>
   );
 }

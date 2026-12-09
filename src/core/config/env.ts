@@ -22,6 +22,8 @@ const settingsSchema = z.object({
   RUN_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(600_000),
   BASIC_AUTH_USER: optionalString,
   BASIC_AUTH_PASS: optionalString,
+  // Needed to approve new monitors and to start manual runs. Unset = nothing can be approved or run by hand.
+  ADMIN_PASSWORD: optionalString,
 
   SERPER_API_KEY: optionalString,
   SERPER_MAX_CALLS_PER_RUN: z.coerce.number().int().min(1).max(1000).default(60),

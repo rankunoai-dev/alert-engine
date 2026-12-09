@@ -26,7 +26,9 @@ async function main() {
       isEnabled: false,
       passwordHash: process.env.SEED_PASSWORD ? await hashPassword(process.env.SEED_PASSWORD) : null,
       configJson: JSON.stringify({
-        queries: ["gep software", "gep smart", "site:gep.com -site:www.gep.com"],
+        brandTerms: ["GEP", "GEP SMART"],
+        brandDescription: "GEP is a procurement and supply-chain software and consulting company. Its platform is GEP SMART.",
+        queries: [],
         gl: "us",
         hl: "en",
         maxPages: 4,

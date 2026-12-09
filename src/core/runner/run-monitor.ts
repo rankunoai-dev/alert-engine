@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getSettings } from "@/core/config/env";
 import { db } from "@/core/db";
-import { ConflictError, NotFoundError, ValidationError, errorMessage } from "@/core/errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError, errorMessage } from "@/core/errors";
 import { createLogger, type Logger } from "@/core/logger";
 import { toMonitorDTO, type MonitorDTO } from "@/core/monitors/dto";
 import { applyDecisions, listDecisions } from "@/core/triage";
@@ -44,6 +44,8 @@ export async function startMonitorRun(monitorId: string, opts: StartRunOptions):
   const row = await db.monitor.findUnique({ where: { id: monitorId } });
   if (!row) throw new NotFoundError("Monitor");
   const monitor = toMonitorDTO(row);
+  // Checked for every trigger, not only in the API: an unapproved monitor never runs.
+  if (!monitor.isApproved) throw new ForbiddenError("This monitor is waiting for admin approval and cannot run yet.");
   const engine = getEngine(monitor.engineSlug);
 
   if (!tryAcquire(monitorId)) throw new ConflictError("A run is already in progress for this monitor");

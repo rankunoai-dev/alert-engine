@@ -1,3 +1,4 @@
+import { adminPasswordStatus } from "@/core/admin";
 import { NextResponse } from "next/server";
 import { db } from "@/core/db";
 import { errorMessage } from "@/core/errors";
@@ -22,10 +23,11 @@ export async function GET() {
 
   const smtp = await verifySmtp();
   const engines = listEngines().map((e) => ({ slug: e.meta.slug, name: e.meta.name, checks: e.checkReadiness() }));
-  const ok = database.ok && smtp.ok && engines.every((e) => e.checks.every((c) => c.ok));
+  const admin = adminPasswordStatus();
+  const ok = database.ok && smtp.ok && admin.ok && engines.every((e) => e.checks.every((c) => c.ok));
 
   return NextResponse.json(
-    { ok, database, smtp, scheduler: schedulerStatus(), engines },
+    { ok, database, smtp, admin, scheduler: schedulerStatus(), engines },
     { status: ok ? 200 : 503 },
   );
 }

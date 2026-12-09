@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ApproveMonitorButton } from "@/components/ApproveMonitorButton";
 import { Card } from "@/components/Card";
 import { DecisionsList } from "@/components/DecisionsList";
 import { FindingsTable } from "@/components/FindingsTable";
@@ -61,15 +62,32 @@ export default async function MonitorPage({ params, searchParams }: Props) {
             />
           </div>
         </div>
-        {engine && <RunNowButton monitorId={monitor.id} estimatedCalls={estimatedCalls} />}
+        {engine && <RunNowButton monitorId={monitor.id} estimatedCalls={estimatedCalls} isApproved={monitor.isApproved} />}
       </div>
+
+      {!monitor.isApproved && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
+          <div className="text-sm text-amber-900">
+            <p className="font-semibold">Waiting for admin approval</p>
+            <p>This monitor will not run, on schedule or manually, until an admin approves it with the admin password.</p>
+          </div>
+          <ApproveMonitorButton
+            monitorId={monitor.id}
+            monitorName={monitor.label ? `${monitor.clientName} · ${monitor.label}` : monitor.clientName}
+          />
+        </div>
+      )}
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card title="Schedule & delivery">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-gray-500">State</dt>
             <dd>
-              <StatusBadge status={monitor.isEnabled ? "enabled" : "disabled"} label={monitor.isEnabled ? "enabled" : "paused"} />
+              {monitor.isApproved ? (
+                <StatusBadge status={monitor.isEnabled ? "enabled" : "disabled"} label={monitor.isEnabled ? "enabled" : "paused"} />
+              ) : (
+                <StatusBadge status="pending" label="awaiting approval" />
+              )}
             </dd>
             <dt className="text-gray-500">Schedule</dt>
             <dd>
@@ -78,7 +96,7 @@ export default async function MonitorPage({ params, searchParams }: Props) {
             <dt className="text-gray-500">Timezone</dt>
             <dd>{monitor.timezone}</dd>
             <dt className="text-gray-500">Next run</dt>
-            <dd>{monitor.isEnabled ? formatDateTime(getNextRun(monitor.id), monitor.timezone) : "—"}</dd>
+            <dd>{monitor.isEnabled && monitor.isApproved ? formatDateTime(getNextRun(monitor.id), monitor.timezone) : "—"}</dd>
             <dt className="text-gray-500">Recipients</dt>
             <dd className="break-all">{monitor.recipientEmails.join(", ")}</dd>
           </dl>
