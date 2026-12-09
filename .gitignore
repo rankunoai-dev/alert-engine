@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# allow the env template
+!.env.example
+
+# local SQLite database
+/prisma/*.db
+/prisma/*.db-journal
+
+# any stray SQLite files
+*.db
+*.db-journal

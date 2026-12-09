@@ -12,6 +12,14 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
+    // Logging goes through src/core/logger.ts so every line carries a traceId.
+    rules: { "no-console": "error" },
+  },
+  {
+    files: ["src/core/logger.ts", "prisma/seed.ts"],
+    rules: { "no-console": "off" },
+  },
+  {
     ignores: [
       "node_modules/**",
       ".next/**",

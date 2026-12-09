@@ -1,0 +1,134 @@
+// RankUno Multi-Alert Engine — data model.
+//
+// The schema is deliberately engine-agnostic: nothing here is specific to SERP
+// pollution. Engine-specific settings live in Monitor.configJson, engine-specific
+// run statistics in EngineRun.statsJson and engine-specific finding detail in
+// Finding.dataJson. Adding a new alert engine therefore needs no migration.
+//
+// JSON columns are stored as TEXT so the schema runs unchanged on SQLite and
+// PostgreSQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// One scheduled alert for one client, run by one engine.
+model Monitor {
+  id              String    @id @default(cuid())
+  engineSlug      String
+  clientName      String
+  /// Optional label to tell apart several monitors for the same client.
+  label           String?
+  cronExpr        String
+  timezone        String    @default("UTC")
+  /// JSON array of email addresses.
+  recipientEmails String
+  isEnabled       Boolean   @default(true)
+  /// scrypt hash of the monitor's edit/delete password. Null only for monitors
+  /// created before passwords existed; the first edit must set one.
+  passwordHash    String?
+  /// Engine-specific configuration, validated by the engine's zod schema.
+  configJson      String
+  lastRunAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  runs      EngineRun[]
+  findings  Finding[]
+  decisions TriageDecision[]
+
+  @@index([engineSlug])
+}
+
+/// One execution of a monitor (scheduled or manual).
+model EngineRun {
+  id               String    @id @default(cuid())
+  monitorId        String
+  /// Copied from the monitor so history stays readable if the engine changes.
+  engineSlug       String
+  /// running | success | partial | failed
+  status           String
+  /// cron | manual
+  triggeredBy      String
+  traceId          String
+  startedAt        DateTime  @default(now())
+  finishedAt       DateTime?
+  /// Billable upstream API calls made by this run (cost tracking).
+  apiCalls         Int       @default(0)
+  /// Units the engine inspected (e.g. organic SERP results).
+  itemsChecked     Int       @default(0)
+  findingsCount    Int       @default(0)
+  newFindingsCount Int       @default(0)
+  /// Findings above "info" severity: the ones that make the run an ALERT.
+  alertCount       Int       @default(0)
+  /// Findings hidden by the monitor's Approve / Ignore decisions.
+  suppressedCount  Int       @default(0)
+  /// Engine-specific stats as JSON (e.g. pages scanned per query).
+  statsJson        String    @default("{}")
+  /// JSON array of non-fatal warnings (e.g. a query that failed after retries).
+  warningsJson     String    @default("[]")
+  emailSent        Boolean   @default(false)
+  emailError       String?
+  errorMessage     String?
+
+  monitor  Monitor   @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  findings Finding[]
+
+  @@index([monitorId, startedAt])
+  @@index([status])
+}
+
+/// One flagged item from a run.
+model Finding {
+  id          String   @id @default(cuid())
+  runId       String
+  monitorId   String
+  engineSlug  String
+  /// Stable identity used to tell New from Recurring across runs.
+  fingerprint String
+  /// Engine-defined type, e.g. external_spam | unapproved_subdomain.
+  findingType String
+  /// critical | high | warning (shown as Medium) | info (shown as Low)
+  severity    String
+  title       String
+  url         String?
+  /// Engine-defined group for triage, e.g. the site's domain.
+  groupKey    String?
+  /// Engine-specific detail as JSON (query, page, position, snippet, …).
+  dataJson    String   @default("{}")
+  isNew       Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  run     EngineRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  monitor Monitor   @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+  @@index([monitorId, fingerprint])
+}
+
+/// A person's Approve / Ignore / Confirm-threat decision for one monitor.
+/// Applied to every later run: approved and ignored findings are hidden,
+/// confirmed threats are raised to Critical.
+model TriageDecision {
+  id        String   @id @default(cuid())
+  monitorId String
+  /// "group" (e.g. a whole site, Finding.groupKey) or "finding" (one fingerprint)
+  scope     String
+  key       String
+  /// What the key refers to, for display (e.g. "gartner.com").
+  label     String?
+  /// approved | ignored | threat
+  decision  String
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  monitor Monitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@unique([monitorId, scope, key])
+}

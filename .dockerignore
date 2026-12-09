@@ -1,0 +1,13 @@
+# Never send secrets or local data into the image.
+.env
+.env.*
+!.env.example
+prisma/*.db
+prisma/*.db-journal
+
+node_modules
+.next
+coverage
+*.tsbuildinfo
+.git
+.vscode

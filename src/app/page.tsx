@@ -1,103 +1,133 @@
-import Image from "next/image";
+import Link from "next/link";
+import { Card } from "@/components/Card";
+import { MonitorActions } from "@/components/MonitorActions";
+import { RunsTable } from "@/components/RunsTable";
+import { StatusBadge } from "@/components/StatusBadge";
+import { describeCron, formatDateTime } from "@/components/format";
+import { listMonitors } from "@/core/monitors/service";
+import { listRuns } from "@/core/runs";
+import { getNextRun, schedulerStatus } from "@/core/scheduler";
+import { describeEngine, listEngines } from "@/engines/registry";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Dashboard() {
+  const engines = listEngines().map(describeEngine);
+  const [monitors, runs] = await Promise.all([listMonitors(), listRuns({ take: 20 })]);
+  const lastRunByMonitor = new Map<string, (typeof runs)[number]>();
+  for (const r of runs) if (!lastRunByMonitor.has(r.monitorId)) lastRunByMonitor.set(r.monitorId, r);
+  const names = Object.fromEntries(monitors.map((m) => [m.id, m.label ? `${m.clientName} · ${m.label}` : m.clientName]));
+  const engineName = Object.fromEntries(engines.map((e) => [e.slug, e.name]));
+  const scheduler = schedulerStatus();
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="space-y-8">
+      <div className="flex items-end justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">Dashboard</h1>
+          <p className="text-sm text-gray-500">
+            Scheduler: {scheduler.started ? `running · ${scheduler.scheduledMonitors} monitor(s) scheduled` : scheduler.enabled ? "starting…" : "disabled in this process"}
+          </p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </div>
+
+      <section>
+        <h2 className="mb-3 font-semibold">Alert engines</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {engines.map((e) => {
+            const count = monitors.filter((m) => m.engineSlug === e.slug).length;
+            const ready = e.readiness.every((c) => c.ok);
+            return (
+              <div key={e.slug} className="rounded-lg border border-gray-200 bg-white p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-semibold">{e.name}</h3>
+                  <StatusBadge status={ready ? "success" : "failed"} label={ready ? "ready" : "needs setup"} />
+                </div>
+                <p className="mt-1 text-sm text-gray-600">{e.description}</p>
+                <ul className="mt-3 space-y-0.5 text-xs text-gray-500">
+                  {e.readiness.map((c) => (
+                    <li key={c.name}>
+                      {c.ok ? "✓" : "✗"} {c.name}: {c.message}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-4 flex items-center justify-between text-sm">
+                  <span className="text-gray-500">{count} monitor(s)</span>
+                  <Link href={`/monitors/new?engine=${e.slug}`} className="text-blue-700 hover:underline">
+                    + New monitor
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <Card title="Monitors">
+        {monitors.length === 0 ? (
+          <p className="text-sm text-gray-500">
+            No monitors yet. <Link href="/monitors/new" className="text-blue-700 hover:underline">Create the first one</Link>.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
+                <tr>
+                  <th className="py-2 pr-3">Client</th>
+                  <th className="py-2 pr-3">Engine</th>
+                  <th className="py-2 pr-3">Schedule</th>
+                  <th className="py-2 pr-3">Next run</th>
+                  <th className="py-2 pr-3">Last run</th>
+                  <th className="py-2 pr-3">State</th>
+                  <th className="py-2 pr-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {monitors.map((m) => {
+                  const last = lastRunByMonitor.get(m.id);
+                  return (
+                    <tr key={m.id} className="border-b border-gray-100">
+                      <td className="py-2 pr-3">
+                        <Link href={`/monitors/${m.id}`} className="font-medium text-blue-700 hover:underline">
+                          {names[m.id]}
+                        </Link>
+                      </td>
+                      <td className="py-2 pr-3 text-gray-600">{engineName[m.engineSlug] ?? m.engineSlug}</td>
+                      <td className="py-2 pr-3 text-gray-600">
+                        {describeCron(m.cronExpr)} <span className="text-xs">({m.timezone})</span>
+                      </td>
+                      <td className="py-2 pr-3 text-gray-600">{m.isEnabled ? formatDateTime(getNextRun(m.id), m.timezone) : "—"}</td>
+                      <td className="py-2 pr-3">
+                        {last ? (
+                          <span className="flex items-center gap-2">
+                            <StatusBadge status={last.status} />
+                            <span className={last.alertCount > 0 ? "font-medium text-red-700" : "text-gray-600"}>
+                              {last.alertCount} alarming
+                            </span>
+                            <span className="text-xs text-gray-500">of {last.findingsCount}</span>
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">{m.lastRunAt ? formatDateTime(m.lastRunAt, m.timezone) : "never"}</span>
+                        )}
+                      </td>
+                      <td className="py-2 pr-3">
+                        <StatusBadge status={m.isEnabled ? "enabled" : "disabled"} label={m.isEnabled ? "enabled" : "paused"} />
+                      </td>
+                      <td className="py-2 pr-3">
+                        <MonitorActions monitorId={m.id} monitorName={names[m.id]} isEnabled={m.isEnabled} hasPassword={m.hasPassword} compact />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card title="Recent runs">
+        <RunsTable runs={runs} monitorNames={names} />
+      </Card>
     </div>
   );
 }
