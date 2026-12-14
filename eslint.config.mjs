@@ -16,13 +16,14 @@ const eslintConfig = [
     rules: { "no-console": "error" },
   },
   {
-    files: ["src/core/logger.ts", "prisma/seed.ts"],
+    files: ["src/core/logger.ts", "prisma/seed.ts", "scripts/**"],
     rules: { "no-console": "off" },
   },
   {
     ignores: [
       "node_modules/**",
       ".next/**",
+      ".next-check/**",
       "out/**",
       "build/**",
       "next-env.d.ts",

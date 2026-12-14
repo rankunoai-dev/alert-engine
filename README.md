@@ -85,6 +85,10 @@ Searches 1, 2 and 4 use *Pages per extra search*; 3 uses *Pages per search*. At 
 
 **Cost:** each results page is one Serper request, so a run costs at most the sum of every search's pages. The monitor page shows this number. Paging stops early when Google runs out of results. `SERPER_MAX_CALLS_PER_RUN` (default 60) caps any single run. Retries count against the cap.
 
+## Working on this project
+
+Nobody pushes to `main`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and the checks every change must pass. The gates live in `scripts/gates/`; each reviewer agent is a plain text file in `scripts/gates/reviewers/`, and adding a file there adds a reviewer.
+
 ## Project layout
 
 ```

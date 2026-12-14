@@ -21,10 +21,10 @@ describe("Google redirect links", () => {
   });
 
   it("asks Google for an opaque /goto target once, without following it", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 302, headers: { Location: "https://businessnetworkdev.gep.com/register" } }));
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(null, { status: 302, headers: { Location: "https://suppliernetdev.gep.com/register" } }));
     const r = createRedirectResolver({ signal: new AbortController().signal, fetchImpl });
-    expect(await r.resolve(GOTO)).toBe("https://businessnetworkdev.gep.com/register");
-    expect(await r.resolve(GOTO)).toBe("https://businessnetworkdev.gep.com/register");
+    expect(await r.resolve(GOTO)).toBe("https://suppliernetdev.gep.com/register");
+    expect(await r.resolve(GOTO)).toBe("https://suppliernetdev.gep.com/register");
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0][1]).toMatchObject({ redirect: "manual" });
   });

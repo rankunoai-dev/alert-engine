@@ -61,11 +61,11 @@ describe("run emails", () => {
     expect(quiet.text).toContain("NOT ALARMING (1)");
     expect(quiet.html).toContain("gartner.com");
 
-    const critical = { ...finding, fingerprint: "c", url: "https://smartstaging-auth.gep.com/", type: "unapproved_subdomain", severity: "critical" as const };
+    const critical = { ...finding, fingerprint: "c", url: "https://shopstaging-auth.gep.com/", type: "unapproved_subdomain", severity: "critical" as const };
     const loud = render(report({ findings: [low, finding, critical], suppressedCount: 4 }));
     expect(loud.subject).toBe("[ALERT] GEP — 2 Polluting / Unapproved URLs Found (1 Critical)");
     // Critical first, whatever the input order.
-    expect(loud.text.indexOf("smartstaging-auth")).toBeLessThan(loud.text.indexOf("https://spam.io/"));
+    expect(loud.text.indexOf("shopstaging-auth")).toBeLessThan(loud.text.indexOf("https://spam.io/"));
     expect(loud.text).toContain("Hidden by your decisions: 4");
   });
 

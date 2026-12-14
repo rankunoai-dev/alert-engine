@@ -51,14 +51,14 @@ describe("search plan", () => {
 describe("risk rules", () => {
   it("rates leaked subdomains by name", () => {
     const r = (h: string) => subdomainRisk(h, "gep.com", gep.riskySubdomainWords).severity;
-    expect(r("smartstaging-auth.gep.com")).toBe("critical");
-    expect(r("leodsaks-us.gep.com")).toBe("warning");
-    expect(r("smart-idp.gep.com")).toBe("critical");
-    expect(r("webuat.gep.com")).toBe("critical");
-    expect(r("businessnetworkdev.gep.com")).toBe("critical");
-    expect(r("www3.gep.com")).toBe("high");
-    expect(r("prod.smartwopi.gep.com")).toBe("high");
-    expect(r("partner.gep.com")).toBe("high");
+    expect(r("shopstaging-auth.gep.com")).toBe("critical");
+    expect(r("randomname-us.gep.com")).toBe("warning");
+    expect(r("shop-idp.gep.com")).toBe("critical");
+    expect(r("siteuat.gep.com")).toBe("critical");
+    expect(r("suppliernetdev.gep.com")).toBe("critical");
+    expect(r("www9.gep.com")).toBe("high");
+    expect(r("prod.viewerwopi.gep.com")).toBe("high");
+    expect(r("partners.gep.com")).toBe("high");
     expect(r("careers.gep.com")).toBe("warning");
   });
 
@@ -126,7 +126,7 @@ describe("full run with automatic searches", () => {
     vi.stubGlobal(
       "fetch",
       serperFetch({
-        [`${plan[0].query}#1`]: organicPage(["https://smartstaging-auth.gep.com/", "https://www3.gep.com/", "https://events.gep.com/x", "https://leodsaks-us.gep.com/"]),
+        [`${plan[0].query}#1`]: organicPage(["https://shopstaging-auth.gep.com/", "https://www9.gep.com/", "https://events.gep.com/x", "https://randomname-us.gep.com/"]),
         "GEP login#1": organicPage(["https://gep-login-portal.xyz/signin", "https://www.gartner.com/reviews/market/gep", "https://in.linkedin.com/company/gep"]),
       }),
     );
@@ -141,9 +141,9 @@ describe("full run with automatic searches", () => {
 
     const sev = Object.fromEntries(result.findings.map((f) => [f.url, [f.severity, f.groupKey]]));
     expect(sev).toEqual({
-      "https://smartstaging-auth.gep.com/": ["critical", "smartstaging-auth.gep.com"],
-      "https://www3.gep.com/": ["high", "www3.gep.com"],
-      "https://leodsaks-us.gep.com/": ["warning", "leodsaks-us.gep.com"],
+      "https://shopstaging-auth.gep.com/": ["critical", "shopstaging-auth.gep.com"],
+      "https://www9.gep.com/": ["high", "www9.gep.com"],
+      "https://randomname-us.gep.com/": ["warning", "randomname-us.gep.com"],
       "https://gep-login-portal.xyz/signin": ["critical", "gep-login-portal.xyz"],
       "https://www.gartner.com/reviews/market/gep": ["info", "gartner.com"],
     });

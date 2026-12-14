@@ -7,6 +7,7 @@ prisma/*.db-journal
 
 node_modules
 .next
+.next-check
 coverage
 *.tsbuildinfo
 .git

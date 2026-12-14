@@ -45,7 +45,7 @@ describe("serp-pollution engine", () => {
         "gep software#1": organicPage([
           "https://www.gep.com/software",
           "https://blog.gep.com/post",
-          "https://smartstaging-auth.gep.com/login",
+          "https://shopstaging-auth.gep.com/login",
           "https://spam-gep.xyz/review",
         ]),
         "gep software#2": organicPage(["https://in.linkedin.com/company/gep", "https://smartbygep.com/"]),
@@ -64,13 +64,13 @@ describe("serp-pollution engine", () => {
     const byUrl = Object.fromEntries(result.findings.map((f) => [f.url, f]));
     expect(Object.keys(byUrl).sort()).toEqual([
       "https://qa.smartbygep.com/",
-      "https://smartstaging-auth.gep.com/login",
+      "https://shopstaging-auth.gep.com/login",
       "https://spam-gep.xyz/review",
     ]);
-    expect(byUrl["https://smartstaging-auth.gep.com/login"]).toMatchObject({
+    expect(byUrl["https://shopstaging-auth.gep.com/login"]).toMatchObject({
       type: "unapproved_subdomain",
-      fingerprint: "unapproved_subdomain:https://smartstaging-auth.gep.com/login",
-      data: { hostname: "smartstaging-auth.gep.com", page: 1, position: 3, query: "gep software" },
+      fingerprint: "unapproved_subdomain:https://shopstaging-auth.gep.com/login",
+      data: { hostname: "shopstaging-auth.gep.com", page: 1, position: 3, query: "gep software" },
     });
     expect(byUrl["https://spam-gep.xyz/review"]).toMatchObject({ type: "external_spam", data: { queries: ["gep software", "gep smart"] } });
   });
@@ -114,7 +114,7 @@ describe("serp-pollution engine", () => {
       "fetch",
       vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
         const href = String(url);
-        if (href.includes("url=DEV")) return new Response(null, { status: 302, headers: { Location: "https://businessnetworkdev.gep.com/register" } });
+        if (href.includes("url=DEV")) return new Response(null, { status: 302, headers: { Location: "https://suppliernetdev.gep.com/register" } });
         if (href.includes("url=BROKEN")) return new Response("", { status: 200 });
         return serper(url, init);
       }),
@@ -122,7 +122,7 @@ describe("serp-pollution engine", () => {
 
     const result = await run({ ...config, queries: ["gep software"], maxPages: 1 });
 
-    expect(result.findings.map((f) => [f.type, f.url])).toEqual([["unapproved_subdomain", "https://businessnetworkdev.gep.com/register"]]);
+    expect(result.findings.map((f) => [f.type, f.url])).toEqual([["unapproved_subdomain", "https://suppliernetdev.gep.com/register"]]);
     expect(result.findings.some((f) => f.url?.includes("google.com"))).toBe(false);
     expect(result.stats).toMatchObject({ redirectsResolved: 1, redirectsUnresolved: 1 });
     expect(result.warnings[0]).toMatch(/1 result\(s\) came back as Google redirect links/);

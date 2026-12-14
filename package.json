@@ -12,7 +12,9 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "postinstall": "prisma generate"
+    "gates": "node scripts/gates/guard.mjs && node scripts/gates/pipeline.mjs && node scripts/gates/review.mjs",
+    "postinstall": "prisma generate",
+    "prepare": "git config core.hooksPath .githooks || exit 0"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

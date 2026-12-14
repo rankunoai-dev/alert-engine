@@ -263,7 +263,7 @@ Each search uses "Pages per automatic search" pages. Keep this on unless the cli
 • High: internal services (api, admin, internal), and any word you add here that is not in the Critical list.
 • Medium: any other unapproved subdomain.
 
-Add the client's own naming habits. For GEP, the removals in Search Console (smartstaging-auth, webuat, smart-idp, smart-sts, prod.smartwopi) suggest adding "wopi" and "partner".`,
+Add the client's own naming habits. For example, if internal servers have "wopi" or "partner" in their names, add those words.`,
     example: [...DEFAULT_RISKY_WORDS, "wopi", "partner"],
     exampleLabel: GEP,
   },

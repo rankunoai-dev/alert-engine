@@ -70,7 +70,7 @@ export interface SubdomainRisk {
 }
 
 /**
- * "smartstaging-auth.gep.com" under "gep.com" → Critical, login server.
+ * "shopstaging-auth.gep.com" under "gep.com" → Critical, login server.
  * Words the user added to riskySubdomainWords that are not built in count as High.
  */
 export function subdomainRisk(host: string, ownedRoot: string, riskyWords: string[]): SubdomainRisk {

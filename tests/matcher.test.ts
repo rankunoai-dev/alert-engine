@@ -28,7 +28,7 @@ describe("serp-pollution matcher", () => {
   });
 
   it("flags leaked staging / auth subdomains as unapproved_subdomain", () => {
-    expect(match("smartstaging-auth.gep.com")).toEqual({ allowed: false, kind: "unapproved_subdomain", ownedRoot: "gep.com" });
+    expect(match("shopstaging-auth.gep.com")).toEqual({ allowed: false, kind: "unapproved_subdomain", ownedRoot: "gep.com" });
     expect(match("uat.gep.com")).toMatchObject({ kind: "unapproved_subdomain" });
   });
 
@@ -54,7 +54,7 @@ describe("serp-pollution matcher", () => {
 
   it("allows every owned subdomain when allowAllSubdomains is on", () => {
     const m = createMatcher({ ...base, allowAllSubdomains: true });
-    expect(m("smartstaging-auth.gep.com")).toEqual({ allowed: true, reason: "allowed_subdomain" });
+    expect(m("shopstaging-auth.gep.com")).toEqual({ allowed: true, reason: "allowed_subdomain" });
     expect(m("qa.smartbygep.com")).toEqual({ allowed: true, reason: "allowed_subdomain" });
     expect(m("spam.io")).toEqual({ allowed: false, kind: "external_spam" });
   });

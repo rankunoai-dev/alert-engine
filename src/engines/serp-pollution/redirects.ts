@@ -6,7 +6,7 @@
  *
  * Left as-is, every such result looks like "www.google.com": a false external
  * finding that also hides the real host. For example, a site: query's leaked
- * businessnetworkdev.gep.com came back this way. This module recovers the real
+ * suppliernetdev.gep.com came back this way. This module recovers the real
  * URL: by reading the query string when it is there, otherwise by asking Google
  * for the redirect target (no redirect is followed; no page is downloaded).
  */
